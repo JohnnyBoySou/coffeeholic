@@ -22,6 +22,7 @@
 
     "baseUrl": ".",
     "paths": {
+      "@/*": ["src/*"],
       "@bindings/services": ["bindings/github.com/joaov/coffeeholic/internal/services"]
     },
     "allowJs": true,

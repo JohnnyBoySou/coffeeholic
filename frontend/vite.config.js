@@ -7,6 +7,7 @@ export default defineConfig({
     clearScreen: false,
     resolve: {
         alias: {
+            "@": fileURLToPath(new URL("./src", import.meta.url)),
             "@bindings/services": fileURLToPath(new URL("./bindings/github.com/joaov/coffeeholic/internal/services/index.js", import.meta.url)),
         },
     },

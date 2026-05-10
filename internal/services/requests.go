@@ -20,6 +20,7 @@ type Request struct {
 	ID           string            `json:"id"`
 	Name         string            `json:"name"`
 	CollectionID string            `json:"collection_id"`
+	FolderID     string            `json:"folder_id"`
 	URL          string            `json:"url"`
 	Method       string            `json:"method"`
 	Headers      map[string]string `json:"headers"`
@@ -33,6 +34,7 @@ type Request struct {
 type RequestInput struct {
 	Name         string            `json:"name"`
 	CollectionID string            `json:"collection_id"`
+	FolderID     string            `json:"folder_id"`
 	URL          string            `json:"url"`
 	Method       string            `json:"method"`
 	Headers      map[string]string `json:"headers"`
@@ -40,11 +42,12 @@ type RequestInput struct {
 }
 
 type RequestUpdate struct {
-	Name    string            `json:"name"`
-	URL     string            `json:"url"`
-	Method  string            `json:"method"`
-	Headers map[string]string `json:"headers"`
-	Body    string            `json:"body"`
+	Name     string            `json:"name"`
+	FolderID string            `json:"folder_id"`
+	URL      string            `json:"url"`
+	Method   string            `json:"method"`
+	Headers  map[string]string `json:"headers"`
+	Body     string            `json:"body"`
 }
 
 type RequestConfig struct {
@@ -78,17 +81,21 @@ func scanRequest(rows interface {
 }) (Request, error) {
 	var (
 		r           Request
+		folderID    sql.NullString
 		headersJSON string
 		isFav       int
 		isActive    int
 	)
 	err := rows.Scan(
-		&r.ID, &r.Name, &r.CollectionID, &r.URL, &r.Method,
+		&r.ID, &r.Name, &r.CollectionID, &folderID, &r.URL, &r.Method,
 		&headersJSON, &r.Body, &r.CreatedAt, &r.UpdatedAt,
 		&isFav, &isActive,
 	)
 	if err != nil {
 		return r, err
+	}
+	if folderID.Valid {
+		r.FolderID = folderID.String
 	}
 	r.Headers = map[string]string{}
 	if headersJSON != "" {
@@ -99,7 +106,14 @@ func scanRequest(rows interface {
 	return r, nil
 }
 
-const requestSelectCols = `id, name, collection_id, url, method, headers, body, created_at, updated_at, is_favorite, is_active`
+const requestSelectCols = `id, name, collection_id, folder_id, url, method, headers, body, created_at, updated_at, is_favorite, is_active`
+
+func nullableID(id string) any {
+	if strings.TrimSpace(id) == "" {
+		return nil
+	}
+	return id
+}
 
 func (s *RequestsService) FindAll(page, limit int) ([]Request, error) {
 	if page < 1 {
@@ -142,6 +156,36 @@ func (s *RequestsService) FindByCollectionID(collectionID string, page, limit in
 		 WHERE collection_id = ?
 		 ORDER BY created_at DESC LIMIT ? OFFSET ?`,
 		collectionID, limit, offset,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+
+	out := []Request{}
+	for rows.Next() {
+		r, err := scanRequest(rows)
+		if err != nil {
+			return nil, err
+		}
+		out = append(out, r)
+	}
+	return out, rows.Err()
+}
+
+func (s *RequestsService) FindByFolderID(folderID string, page, limit int) ([]Request, error) {
+	if page < 1 {
+		page = 1
+	}
+	if limit < 1 {
+		limit = 10
+	}
+	offset := (page - 1) * limit
+	rows, err := s.store.DB.Query(
+		`SELECT `+requestSelectCols+` FROM requests
+		 WHERE folder_id = ?
+		 ORDER BY created_at DESC LIMIT ? OFFSET ?`,
+		folderID, limit, offset,
 	)
 	if err != nil {
 		return nil, err
@@ -214,6 +258,7 @@ func (s *RequestsService) Create(input RequestInput) (Request, error) {
 		ID:           uuid.NewString(),
 		Name:         input.Name,
 		CollectionID: input.CollectionID,
+		FolderID:     strings.TrimSpace(input.FolderID),
 		URL:          input.URL,
 		Method:       input.Method,
 		Headers:      input.Headers,
@@ -224,9 +269,9 @@ func (s *RequestsService) Create(input RequestInput) (Request, error) {
 		IsActive:     true,
 	}
 	_, err = s.store.DB.Exec(
-		`INSERT INTO requests (id, name, collection_id, url, method, headers, body, created_at, updated_at, is_favorite, is_active)
-		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1)`,
-		r.ID, r.Name, r.CollectionID, r.URL, r.Method, string(headersJSON), r.Body, r.CreatedAt, r.UpdatedAt,
+		`INSERT INTO requests (id, name, collection_id, folder_id, url, method, headers, body, created_at, updated_at, is_favorite, is_active)
+		 VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, 1)`,
+		r.ID, r.Name, r.CollectionID, nullableID(r.FolderID), r.URL, r.Method, string(headersJSON), r.Body, r.CreatedAt, r.UpdatedAt,
 	)
 	if err != nil {
 		return Request{}, err
@@ -244,8 +289,8 @@ func (s *RequestsService) Update(id string, input RequestUpdate) error {
 	}
 	now := time.Now().UTC().Format(time.RFC3339)
 	_, err = s.store.DB.Exec(
-		`UPDATE requests SET name = ?, url = ?, method = ?, headers = ?, body = ?, updated_at = ? WHERE id = ?`,
-		input.Name, input.URL, input.Method, string(headersJSON), input.Body, now, id,
+		`UPDATE requests SET name = ?, folder_id = ?, url = ?, method = ?, headers = ?, body = ?, updated_at = ? WHERE id = ?`,
+		input.Name, nullableID(input.FolderID), input.URL, input.Method, string(headersJSON), input.Body, now, id,
 	)
 	return err
 }

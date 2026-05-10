@@ -1,7 +1,7 @@
 import AppRoutes from "./app/routes";
 import { ThemeProvider } from "./app/contexts/theme.context";
 import { SelectedEnvironmentProvider } from "./app/contexts/selected-environment.context";
-import "./App.css";
+import "./globals.css";
 
 function App() {
   return (

@@ -51,10 +51,19 @@ func (s *Store) migrate() error {
 			name TEXT NOT NULL UNIQUE,
 			created_at TEXT NOT NULL
 		)`,
+		`CREATE TABLE IF NOT EXISTS folders (
+			id TEXT PRIMARY KEY,
+			name TEXT NOT NULL,
+			collection_id TEXT NOT NULL,
+			created_at TEXT NOT NULL,
+			FOREIGN KEY (collection_id) REFERENCES collections(id) ON DELETE CASCADE,
+			UNIQUE(name, collection_id)
+		)`,
 		`CREATE TABLE IF NOT EXISTS requests (
 			id TEXT PRIMARY KEY,
 			name TEXT NOT NULL,
 			collection_id TEXT NOT NULL,
+			folder_id TEXT,
 			url TEXT NOT NULL,
 			method TEXT NOT NULL,
 			headers TEXT NOT NULL,
@@ -63,7 +72,8 @@ func (s *Store) migrate() error {
 			updated_at TEXT NOT NULL,
 			is_favorite INTEGER NOT NULL DEFAULT 0,
 			is_active INTEGER NOT NULL DEFAULT 1,
-			FOREIGN KEY (collection_id) REFERENCES collections(id)
+			FOREIGN KEY (collection_id) REFERENCES collections(id) ON DELETE CASCADE,
+			FOREIGN KEY (folder_id) REFERENCES folders(id) ON DELETE SET NULL
 		)`,
 		`CREATE TABLE IF NOT EXISTS environments (
 			id TEXT PRIMARY KEY,

@@ -4,6 +4,7 @@ export interface Request {
   id: string;
   name: string;
   collection_id: string;
+  folder_id?: string;
   url: string;
   method: string;
   headers: Record<string, string>;
@@ -39,6 +40,10 @@ export const RequestService = {
     return Wails.FindByCollectionID(collectionId, page, limit) as unknown as Promise<Request[]>;
   },
 
+  findByFolderId(folderId: string, page = 1, limit = 10): Promise<Request[]> {
+    return Wails.FindByFolderID(folderId, page, limit) as unknown as Promise<Request[]>;
+  },
+
   findById(id: string): Promise<Request> {
     return Wails.FindByID(id) as unknown as Promise<Request>;
   },
@@ -51,6 +56,7 @@ export const RequestService = {
     const input = {
       name: data.name,
       collection_id: data.collection_id,
+      folder_id: data.folder_id ?? "",
       url: data.url,
       method: data.method,
       headers: data.headers ?? {},
@@ -62,6 +68,7 @@ export const RequestService = {
   update(id: string, data: Partial<Request>): Promise<void> {
     const update = {
       name: data.name ?? "",
+      folder_id: data.folder_id ?? "",
       url: data.url ?? "",
       method: data.method ?? "",
       headers: data.headers ?? {},

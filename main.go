@@ -24,6 +24,7 @@ func main() {
 		Description: "API client desktop",
 		Services: []application.Service{
 			application.NewService(services.NewCollectionsService(store)),
+			application.NewService(services.NewFoldersService(store)),
 			application.NewService(services.NewRequestsService(store)),
 			application.NewService(services.NewEnvironmentsService(store)),
 		},
