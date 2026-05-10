@@ -12,6 +12,11 @@ dist
 dist-ssr
 *.local
 
+# Wails / Go
+bin/
+frontend/bindings/
+frontend/dist/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json

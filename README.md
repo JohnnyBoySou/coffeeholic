@@ -1,101 +1,66 @@
 # Coffeeholic - API Client
 
-Um clone leve e rápido do Insomnia feito com Rust (Tauri), React, Vite e TailwindCSS.
+Um clone leve e rápido do Insomnia feito com **Go (Wails 3)**, **React**, **Vite** e **TailwindCSS**.
 
 ## 📋 Pré-requisitos
 
-Para rodar este projeto, você precisa ter instalado:
-
-1. **Node.js** (versão 18 ou superior) e **npm**
-   - Download: https://nodejs.org/
-   - Verifique a instalação: `node --version` e `npm --version`
-
-2. **Rust** e **Cargo**
-   - Download: https://www.rust-lang.org/tools/install
-   - Verifique a instalação: `rustc --version` e `cargo --version`
-
-3. **Tauri CLI** (opcional, mas recomendado globalmente)
+1. **Go 1.21+** — https://go.dev/dl/
+2. **Bun** — https://bun.sh
+3. **Wails 3 CLI** (alpha)
    ```bash
-   npm install -g @tauri-apps/cli
+   go install github.com/wailsapp/wails/v3/cmd/wails3@latest
    ```
+4. **Task** (taskfile.dev) — https://taskfile.dev/installation/
 
-## 🚀 Como Rodar o Projeto
+Em Linux, instale também as dependências de WebKit do sistema (consulte https://wails.io para a sua distro).
 
-### Instalar Dependências
-
-Primeiro, instale as dependências do front-end:
-
-```bash
-npm install
-```
-
-### Rodar Front-end e Back-end Juntos (Modo Desenvolvimento)
-
-O Tauri gerencia automaticamente o front-end (Vite) e o back-end (Rust) quando você executa:
+## 🚀 Como rodar
 
 ```bash
-npm run tauri dev
-```
+# Modo dev (hot reload Go + Vite)
+wails3 dev
 
-ou
-
-```bash
-tauri dev
-```
-
-Este comando vai:
-1. ✅ Iniciar o servidor Vite do front-end na porta 1420
-2. ✅ Compilar o código Rust do back-end
-3. ✅ Abrir a janela da aplicação desktop com tudo funcionando
-
-### Outros Comandos Úteis
-
-```bash
-# Rodar apenas o front-end (sem o Tauri)
-npm run dev
+# ou via Task:
+task dev
 
 # Build de produção
-npm run tauri build
-
-# Linting
-npm run lint
-npm run lint:fix
-
-# Formatação
-npm run format
+task build
 ```
 
-## 📁 Estrutura do Projeto
+A aplicação:
+1. ✅ Compila o backend Go com bindings tipados
+2. ✅ Inicia o Vite (bun) na porta padrão
+3. ✅ Abre a janela desktop
+
+## 📁 Estrutura
 
 ```
 coffeeholic/
-├── src/                    # Front-end (React + TypeScript)
-│   ├── app/
-│   │   ├── features/       # Componentes da UI
-│   │   ├── hooks/          # React hooks customizados
-│   │   ├── routes/         # Rotas da aplicação
-│   │   ├── services/       # Serviços para comunicação com Rust
-│   │   └── utils/          # Utilitários
-│   ├── App.tsx
-│   └── main.tsx
-├── src-tauri/              # Back-end (Rust)
-│   ├── src/
-│   │   ├── features/       # Features Rust (collections, requests, etc)
-│   │   ├── db.rs          # Database
-│   │   └── main.rs        # Entry point
-│   └── Cargo.toml         # Dependências Rust
-└── package.json           # Dependências Node.js
+├── main.go                   # Entry point Wails
+├── internal/
+│   ├── db/                   # SQLite (modernc.org/sqlite, puro Go)
+│   └── services/             # Services Go expostos ao front
+│       ├── collections.go
+│       ├── requests.go
+│       └── environments.go
+├── frontend/
+│   ├── src/                  # React 19 + TypeScript
+│   ├── bindings/             # Gerado por wails3 generate bindings
+│   ├── package.json
+│   └── vite.config.ts
+├── build/                    # Assets de empacotamento Wails
+└── Taskfile.yml
 ```
 
 ## 🛠️ Tecnologias
 
 - **Front-end**: React 19 + TypeScript + Vite + TailwindCSS
-- **Back-end**: Rust + Tauri 2
-- **Database**: SQLite (via rusqlite)
-- **HTTP Client**: reqwest
+- **Back-end**: Go + Wails 3
+- **Database**: SQLite (modernc.org/sqlite, puro Go, sem CGO)
+- **HTTP Client**: net/http (stdlib)
 
 ## 💡 Dicas
 
-- O hot reload funciona tanto no front-end quanto no back-end
-- A primeira compilação do Rust pode demorar alguns minutos
-- O banco de dados SQLite é criado automaticamente na primeira execução
+- Bindings TS são geradas automaticamente a partir das structs/methods Go
+- O DB SQLite fica em `$XDG_CONFIG_HOME/coffeeholic/coffeeholic.db` (ou equivalente por OS)
+- Para regenerar bindings manualmente: `wails3 generate bindings -clean=true`

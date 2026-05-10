@@ -1,0 +1,19 @@
+import { defineConfig } from "vite";
+import react from "@vitejs/plugin-react";
+import tailwindcss from "@tailwindcss/vite";
+import { fileURLToPath, URL } from "node:url";
+
+export default defineConfig({
+  plugins: [react(), tailwindcss()],
+  clearScreen: false,
+  resolve: {
+    alias: {
+      "@bindings/services": fileURLToPath(
+        new URL("./bindings/github.com/joaov/coffeeholic/internal/services/index.js", import.meta.url),
+      ),
+    },
+  },
+  server: {
+    strictPort: true,
+  },
+});
